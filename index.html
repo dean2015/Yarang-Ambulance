@@ -1,9 +1,9 @@
-จาก code   <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.5 by meta)</title>
+  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.2 by meta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -36,7 +36,7 @@
             </span>
           </div>
           <p class="text-sm text-pink-100 mt-0.5">
-            กลุ่มงานการพยาบาลผู้ป่วยนอกและอุบัติเหตุฉุกเฉิน โรงพยาบาลยะรัง
+            กลุ่มงานการพยาบาลผู้ป่วยนอกและอุบัติเหตุฉุกเฉิน โรงพยาบาลยะรัง (v2.2 by meta)
           </p>
         </div>
       </div>
@@ -45,6 +45,9 @@
         <span id="adminSessionBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-200/40 text-xs font-semibold text-emerald-100">
           🔐 เข้าสู่ระบบแล้ว
         </span>
+        <button id="loginHeaderBtn" onclick="openAdminLoginModal({ type: 'loginOnly' })" class="px-3.5 py-2 rounded-lg bg-emerald-600/85 hover:bg-emerald-600 border border-emerald-200/30 text-xs font-semibold transition cursor-pointer">
+          เข้าสู่ระบบ
+        </button>
         <button id="adminLogoutHeaderBtn" onclick="logoutAdmin()" class="hidden px-3 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-600 border border-rose-300/30 text-xs font-semibold transition cursor-pointer">
           ออกจากระบบ
         </button>
@@ -143,7 +146,6 @@
           </button>
         </div>
 
-        <!-- Action Row: แสดงครบทุกหมวดหมู่ + ค้นหาชื่ออุปกรณ์ด่วน -->
         <div class="flex flex-wrap items-center gap-3">
           <button type="button" id="toggleAllCategoriesBtn" onclick="toggleShowAllCategories()"
             class="px-4 py-2 rounded-xl border border-pink-400 bg-pink-50/70 hover:bg-pink-100/70 text-pink-900 text-xs sm:text-sm font-semibold transition cursor-pointer">
@@ -157,10 +159,8 @@
           </div>
         </div>
 
-        <!-- Category Grid Cards (4 คอลัมน์ × 2 แถว) -->
         <div id="categoryPills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-        <!-- Category Prev / Status / Next -->
         <div class="flex items-center justify-between bg-pink-50/60 px-3.5 py-2 rounded-xl border border-pink-200/80">
           <button type="button" onclick="prevCategory()"
             class="px-3 py-1.5 rounded-lg bg-white border border-pink-200 hover:bg-pink-50 text-xs font-semibold text-pink-900 cursor-pointer">
@@ -195,15 +195,16 @@
           </div>
         </div>
 
-        <!-- Equipment List -->
         <div id="equipmentContainer" class="space-y-6"></div>
 
         <!-- Submit Button -->
         <div class="pt-4 border-t border-pink-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div id="submitMessage" class="text-sm font-medium text-slate-600"></div>
+          <div id="submitMessage" class="text-sm font-medium text-slate-600">
+            ต้องเข้าสู่ระบบก่อนบันทึกผลการตรวจเช็ค (รองรับสิทธิ์ Admin, SuperUser และ User)
+          </div>
           <button type="button" id="submitBtn" onclick="openConfirmInspectionModal()"
             class="px-6 py-3 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-sm shadow-sm transition cursor-pointer">
-            บันทึกผลการตรวจเช็คและแจ้งเตือน (<span class="total-items-count">96</span> รายการ)
+            🔒 บันทึกผลการตรวจเช็คและแจ้งเตือน (<span class="total-items-count">96</span> รายการ)
           </button>
         </div>
       </div>
@@ -229,7 +230,6 @@
         </div>
       </div>
 
-      <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl shadow-sm border border-pink-100 p-5">
           <div id="kpiReadiness" class="text-3xl font-bold text-emerald-600">0%</div>
@@ -249,7 +249,6 @@
         </div>
       </div>
 
-      <!-- Charts -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl shadow-sm border border-pink-100 p-5">
           <h3 class="text-sm font-bold text-slate-800 mb-3">เปรียบเทียบความพร้อมของรถพยาบาล 4 คัน (การตรวจล่าสุด)</h3>
@@ -265,7 +264,6 @@
         </div>
       </div>
 
-      <!-- Urgent Items Table -->
       <div class="bg-white rounded-2xl shadow-sm border border-pink-100 p-5">
         <h3 class="text-base font-bold text-slate-800 mb-3">รายการอุปกรณ์ที่ต้องดำเนินการแก้ไขด่วน (สถานะล่าสุด)</h3>
         <div class="overflow-x-auto">
@@ -340,14 +338,14 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: MANAGE EQUIPMENT (ADMIN) ==================== -->
+    <!-- ==================== TAB 4: MANAGE EQUIPMENT (ADMIN / SUPERUSER) ==================== -->
     <section id="view-manage" class="space-y-6 hidden">
       <div class="bg-white rounded-2xl shadow-sm border-2 border-pink-200 p-5 space-y-5">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-pink-100">
           <div>
             <h2 class="text-lg font-bold text-slate-900">จัดการอุปกรณ์แต่ละหมวดหมู่</h2>
             <p class="text-xs sm:text-sm text-slate-500">
-              เพิ่ม แก้ไข หรือลบรายการอุปกรณ์ในแต่ละหมวดหมู่ (สิทธิ์ผู้ดูแลระบบ: Admin)
+              เพิ่ม แก้ไข หรือลบรายการอุปกรณ์ในแต่ละหมวดหมู่ (สิทธิ์ผู้ดูแลระบบ: Admin / SuperUser)
             </p>
           </div>
 
@@ -358,19 +356,17 @@
             </button>
             <button type="button" onclick="logoutAdmin()"
               class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer">
-              ล็อกสิทธิ์ Admin
+              ออกจากระบบ
             </button>
           </div>
         </div>
 
-        <!-- เลือกหมวดหมู่ที่จะจัดการ -->
         <div class="flex flex-wrap items-center gap-2">
           <label for="manageCategorySelect" class="text-sm font-bold text-slate-800">เลือกหมวดหมู่:</label>
           <select id="manageCategorySelect" onchange="renderManageEquipmentSection()"
             class="rounded-xl border-2 border-pink-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-pink-500"></select>
         </div>
 
-        <!-- ฟอร์มเพิ่ม / แก้ไขรายการอุปกรณ์ -->
         <form id="manageEquipmentForm" onsubmit="saveEquipmentItem(event)"
           class="bg-pink-50/50 border-2 border-pink-200 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
@@ -418,7 +414,6 @@
           </div>
         </form>
 
-        <!-- ตารางรายการอุปกรณ์ในหมวดที่เลือก -->
         <div class="overflow-x-auto border-2 border-slate-200 rounded-2xl">
           <table class="w-full text-sm text-left border-collapse">
             <thead>
@@ -436,47 +431,60 @@
             <tbody id="manageEquipmentTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
-        <!-- User Management (Admin only) -->
+
+        <!-- User Management (Admin only + Supabase backed) -->
         <div id="userManagementPanel" class="hidden border-t-2 border-pink-100 pt-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-lg font-bold text-slate-900">จัดการผู้ใช้งานระบบ</h3>
-              <p class="text-xs text-slate-500">เฉพาะ Admin สามารถเพิ่ม แก้ไข และลบบัญชีผู้ใช้งานได้</p>
+              <h3 class="text-lg font-bold text-slate-900">จัดการผู้ใช้งานระบบ (Supabase: <code class="text-pink-700">ambulance_users</code>)</h3>
+              <p class="text-xs text-slate-500">เฉพาะ Admin สามารถเพิ่ม แก้ไข และลบบัญชีผู้ใช้งาน พร้อมกำหนดสิทธิ์ Admin / SuperUser / User</p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-800 text-xs font-bold">Admin only</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="syncUsersFromSupabase(false)"
+                class="px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer">
+                ซิงค์จาก Supabase
+              </button>
+              <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-800 text-xs font-bold">Admin only</span>
+            </div>
           </div>
+
           <form id="userManagementForm" onsubmit="saveManagedUser(event)" class="bg-pink-50/60 border border-pink-200 rounded-xl p-4 space-y-3">
             <input type="hidden" id="editUsername" value="">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label for="managedUsername" class="block text-xs font-semibold text-slate-700 mb-1">Username *</label>
-                <input id="managedUsername" type="text" required autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="กำหนด Username">
+                <input id="managedUsername" type="text" required autocomplete="off" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="กำหนด Username">
               </div>
               <div>
                 <label for="managedPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password <span id="passwordRequiredHint">(จำเป็น)</span></label>
-                <input id="managedPassword" type="password" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="อย่างน้อย 8 ตัวอักษร">
+                <input id="managedPassword" type="password" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="อย่างน้อย 8 ตัวอักษร">
               </div>
               <div>
                 <label for="managedRole" class="block text-xs font-semibold text-slate-700 mb-1">ระดับสิทธิ์ *</label>
                 <select id="managedRole" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                  <option value="User">User</option>
-                  <option value="SuperUser">SuperUser</option>
-                  <option value="Admin">Admin</option>
+                  <option value="User">User (บันทึกข้อมูลตรวจเช็คเท่านั้น)</option>
+                  <option value="SuperUser">SuperUser (จัดการอุปกรณ์ + บันทึกข้อมูลตรวจเช็ค)</option>
+                  <option value="Admin">Admin (เข้าได้ทุกส่วน + จัดการผู้ใช้ + ตั้งค่า)</option>
                 </select>
               </div>
             </div>
-            <p class="text-xs text-slate-600">นโยบายรหัสผ่าน: อย่างน้อย 8 ตัวอักษร และต้องมี a-z, A-Z, 0-9 และอักขระพิเศษ</p>
+            <p class="text-xs text-slate-600">นโยบายรหัสผ่าน: อย่างน้อย 8 ตัวอักษร และต้องมีตัวพิมพ์เล็ก (a-z), ตัวพิมพ์ใหญ่ (A-Z), ตัวเลข (0-9) และอักขระพิเศษ</p>
             <div class="flex justify-end gap-2">
-              <button type="button" onclick="resetManagedUserForm()" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-800 text-sm font-semibold">ล้างฟอร์ม</button>
-              <button type="submit" class="px-5 py-2 rounded-lg bg-pink-700 hover:bg-pink-800 text-white text-sm font-bold">บันทึกผู้ใช้งาน</button>
+              <button type="button" onclick="resetManagedUserForm()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold cursor-pointer">ล้างฟอร์ม</button>
+              <button type="submit" id="saveManagedUserBtn" class="px-5 py-2 rounded-lg bg-pink-700 hover:bg-pink-800 text-white text-sm font-bold cursor-pointer">บันทึกผู้ใช้งาน</button>
             </div>
             <div id="userManagementMessage" class="text-xs font-semibold"></div>
           </form>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-sm text-left border-collapse">
-              <thead><tr class="bg-pink-50 text-pink-950">
-                <th class="py-2.5 px-3">Username</th><th class="py-2.5 px-3">ระดับสิทธิ์</th><th class="py-2.5 px-3 text-center">จัดการ</th>
-              </tr></thead>
+              <thead>
+                <tr class="bg-pink-50 text-pink-950">
+                  <th class="py-2.5 px-3">Username</th>
+                  <th class="py-2.5 px-3">ระดับสิทธิ์</th>
+                  <th class="py-2.5 px-3 text-center">จัดการ</th>
+                </tr>
+              </thead>
               <tbody id="managedUsersTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
@@ -485,16 +493,16 @@
     </section>
   </main>
 
-  <!-- Admin Login Modal -->
+  <!-- Login Modal -->
   <div id="adminLoginModal" class="fixed inset-0 bg-slate-900/55 hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border-2 border-pink-200 overflow-hidden">
       <div class="px-5 py-4 bg-gradient-to-r from-pink-800 via-pink-700 to-sky-700 text-white flex items-center justify-between">
-        <h3 id="adminLoginTitle" class="text-base font-bold">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
+        <h3 id="adminLoginTitle" class="text-base font-bold">เข้าสู่ระบบ</h3>
         <button type="button" onclick="closeAdminLoginModal()" class="text-white/80 hover:text-white text-xl font-bold cursor-pointer">×</button>
       </div>
       <form onsubmit="submitAdminLogin(event)" class="p-5 space-y-4 text-sm">
         <p id="adminLoginDesc" class="text-xs text-slate-500">
-          กรุณากรอก Username และ Password เพื่อเข้าใช้งานสิทธิ์ผู้ดูแลระบบ
+          กรุณากรอก Username และ Password เพื่อเข้าใช้งานระบบ
         </p>
         <div>
           <label for="adminUserInput" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
@@ -512,7 +520,7 @@
             class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer">
             ยกเลิก
           </button>
-          <button type="submit"
+          <button type="submit" id="loginSubmitBtn"
             class="px-5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
             เข้าสู่ระบบ
           </button>
@@ -523,7 +531,7 @@
 
   <!-- Confirm Inspection Popup Modal -->
   <div id="confirmModal" class="fixed inset-0 bg-slate-900/55 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h- flex flex-col shadow-2xl border-2 border-pink-200 overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border-2 border-pink-200 overflow-hidden">
       <div class="px-5 py-4 bg-gradient-to-r from-pink-800 via-pink-700 to-sky-700 text-white flex items-center justify-between">
         <h3 class="text-base font-bold">ยืนยันการบันทึกผลการตรวจเช็คแจ้งเตือน</h3>
         <button type="button" onclick="closeConfirmInspectionModal()" class="text-white/80 hover:text-white text-xl font-bold cursor-pointer">×</button>
@@ -579,14 +587,13 @@
           </div>
           <p class="text-xs text-pink-800">เลือกได้ตั้งแต่ 1 ระบบขึ้นไป ระบบที่ไม่ได้เลือกจะคงค่าที่บันทึกไว้เดิม</p>
         </div>
-        <!-- Logo URL -->
+
         <div id="settingsLogoSection" class="space-y-2">
           <h4 class="font-bold text-slate-800">โลโก้โรงพยาบาลยะรัง (ค่าเริ่มต้น: <code class="text-pink-700">logo_yarang.jpg</code>)</h4>
           <input id="cfgLogoUrl" type="text" placeholder="logo_yarang.jpg หรือวาง URL รูปภาพโลโก้"
             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
-        <!-- 1. Supabase -->
         <div id="settingsSupabaseSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">1. ตั้งค่า Supabase Database</h4>
@@ -607,7 +614,6 @@
           </div>
         </div>
 
-        <!-- 2. Telegram -->
         <div id="settingsTelegramSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">2. ตั้งค่าการแจ้งเตือน Telegram Bot</h4>
@@ -633,7 +639,6 @@
           </div>
         </div>
 
-        <!-- 3. Google Apps Script Web App -->
         <div id="settingsGasSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between gap-2">
             <h4 class="font-bold text-slate-800">3. เชื่อมต่อ Google Sheets ผ่าน GAS Web App</h4>
@@ -650,10 +655,9 @@
           </div>
         </div>
 
-        <!-- 4. GAS Code -->
         <div id="settingsGasCodeSection" class="space-y-2 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
-            <h4 class="font-bold text-slate-800">โค้ด Supabase API (พร้อมฟังก์ชัน Telegram ในตัว):</h4>
+            <h4 class="font-bold text-slate-800">โค้ด Google Apps Script (พร้อมฟังก์ชัน Telegram ในตัว):</h4>
             <button type="button" onclick="copyGasCode()"
               class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
               คัดลอกโค้ด GAS
@@ -686,51 +690,6 @@ function doPost(e) {
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
   }
-}
-
-function doGet(e) {
-  try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-    var rows = sheet.getDataRange().getValues();
-    if (rows.length &lt;= 1) {
-      return ContentService.createTextOutput(JSON.stringify({ status: "success", data: [] })).setMimeType(ContentService.MimeType.JSON);
-    }
-    var records = [];
-    for (var i = 1; i &lt; rows.length; i++) {
-      var row = rows[i];
-      var itemsObj = {};
-      try { itemsObj = JSON.parse(row[9]); } catch(ex) {}
-      records.push({
-        id: row[0], dateStr: row[1], vehicle: row[2], inspector: row[3], shift: row[4],
-        readyCount: row[5], repairCount: row[6], refillCount: row[7], totalCount: row[8],
-        items: itemsObj, timestamp: new Date(row[1]).getTime() || (Date.now() - i * 1000)
-      });
-    }
-    records.reverse();
-    return ContentService.createTextOutput(JSON.stringify({ status: "success", data: records })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function sendTelegramAlert(r, telegramToken, telegramChatId) {
-  var msg = "🚑 *รายงานตรวจเช็คอุปกรณ์รถพยาบาล*\n";
-  msg += "🏥 *โรงพยาบาลยะรัง*\n";
-  msg += "━━━━━━━━━━━━━━━━━━\n";
-  msg += "🚘 *รถ:* " + r.vehicle + "\n";
-  msg += "👤 *ผู้ตรวจ:* " + r.inspector + "\n";
-  msg += "🕒 *เวร:* " + r.shift + "\n";
-  msg += "📅 *เวลา:* " + r.dateStr + "\n\n";
-  msg += "📊 *สรุปผล (" + (r.totalCount || 96) + " รายการ):*\n";
-  msg += "✅ พร้อมใช้: " + r.readyCount + " รายการ\n";
-  msg += "🛠 ชำรุด: " + r.repairCount + " รายการ\n";
-  msg += "📦 ต้องเติม: " + r.refillCount + " รายการ\n";
-  var url = "https://api.telegram.org/bot" + telegramToken + "/sendMessage";
-  UrlFetchApp.fetch(url, {
-    method: "post",
-    contentType: "application/json",
-    payload: JSON.stringify({ chat_id: telegramChatId, text: msg, parse_mode: "Markdown" })
-  });
 }</pre>
         </div>
       </div>
@@ -754,8 +713,9 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
   <script>
     const ADMIN_USER = 'Admin';
     const ADMIN_PASS = '@Yr11430';
-    const STORAGE_USERS_KEY = 'yarang_ambulance_users_v21';
-    const PASSWORD_POLICY_MESSAGE = 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร ประกอบด้วยตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ';
+    const SUPABASE_USERS_TABLE = 'ambulance_users';
+    const STORAGE_USERS_KEY = 'yarang_ambulance_users_v22';
+    const PASSWORD_POLICY_MESSAGE = 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร ประกอบด้วยตัวพิมพ์เล็ก (a-z), ตัวพิมพ์ใหญ่ (A-Z), ตัวเลข (0-9) และอักขระพิเศษ';
     let currentUser = null;
     let managedUsers = [];
 
@@ -837,6 +797,12 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
     let isAdminAuthenticated = false;
     let pendingAdminAction = null;
 
+    async function hashPasswordSha256(password) {
+      const enc = new TextEncoder();
+      const buf = await crypto.subtle.digest('SHA-256', enc.encode(String(password)));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
     function getEnrichedEquipmentList() {
       return equipmentCatalog.filter((item) => item.active !== false).map((item) => {
         const cat = CATEGORIES.find((c) => c.id === item.categoryId) || CATEGORIES[0];
@@ -910,7 +876,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
 
     async function initApp() {
       loadCatalog();
-      loadManagedUsers();
+      loadManagedUsersLocal();
       syncTotalCountLabels();
       setDefaultDateTime();
       loadConfig();
@@ -924,7 +890,10 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       updateLiveCounts();
       updateAdminSessionUI();
 
-      await fetchRecordsFromSupabase(true);
+      await Promise.all([
+        fetchRecordsFromSupabase(true),
+        syncUsersFromSupabase(true)
+      ]);
       renderDashboard();
       renderHistory();
     }
@@ -972,9 +941,9 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       return Boolean(cfg.supabaseUrl && cfg.supabaseKey);
     }
 
-    function getSupabaseRestUrl(cfg = getConfig()) {
+    function getSupabaseRestUrl(table = SUPABASE_TABLE, cfg = getConfig()) {
       const base = cfg.supabaseUrl.replace(/\/+$/, '');
-      return `${base}/rest/v1/${SUPABASE_TABLE}`;
+      return `${base}/rest/v1/${table}`;
     }
 
     function getSupabaseHeaders(cfg = getConfig(), preferReturn = false) {
@@ -1051,9 +1020,13 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(cfg));
       closeSettingsModal();
       if (hasSupabaseConfig(cfg)) {
-        await fetchRecordsFromSupabase(false);
+        await Promise.all([
+          fetchRecordsFromSupabase(false),
+          syncUsersFromSupabase(true)
+        ]);
         renderDashboard();
         renderHistory();
+        renderManagedUsers();
       } else {
         updateDbBadge('local');
       }
@@ -1103,8 +1076,6 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(endpoint)) {
         throw new Error('GAS Web App URL ไม่ถูกต้อง กรุณาใช้ URL ที่ลงท้ายด้วย /exec');
       }
-      // ใช้ text/plain + no-cors เพื่อหลีกเลี่ยง CORS preflight ของ Google Apps Script
-      // เบราว์เซอร์จะไม่เปิดเผย response body แต่คำขอจะถูกส่งไปยัง GAS
       await fetch(endpoint, {
         method: 'POST',
         mode: 'no-cors',
@@ -1139,7 +1110,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
             telegramChatId: document.getElementById('cfgTelegramChatId').value.trim()
           })
         });
-        alert('ส่งคำขอทดสอบไปยัง GAS แล้ว (โหมด no-cors จึงไม่สามารถอ่านผลตอบกลับจากเบราว์เซอร์ได้) กรุณาตรวจสอบ Executions ใน Google Apps Script หรือชีตปลายทาง');
+        alert('ส่งคำขอทดสอบไปยัง GAS แล้ว กรุณาตรวจสอบ Executions ใน Google Apps Script หรือชีตปลายทาง');
       } catch (err) {
         alert('ส่งคำขอไปยัง GAS ไม่สำเร็จ: ' + err.message);
       }
@@ -1188,7 +1159,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         return false;
       }
       try {
-        const endpoint = `${getSupabaseRestUrl(cfg)}?select=*&order=timestamp.desc`;
+        const endpoint = `${getSupabaseRestUrl(SUPABASE_TABLE, cfg)}?select=*&order=timestamp.desc`;
         const res = await fetch(endpoint, {
           method: 'GET',
           headers: getSupabaseHeaders(cfg, false)
@@ -1231,7 +1202,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         timestamp: record.timestamp
       }];
 
-      const res = await fetch(getSupabaseRestUrl(cfg), {
+      const res = await fetch(getSupabaseRestUrl(SUPABASE_TABLE, cfg), {
         method: 'POST',
         headers: getSupabaseHeaders(cfg, true),
         body: JSON.stringify(payload)
@@ -1268,22 +1239,92 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       }
     }
 
-    function loadManagedUsers() {
+    // ==================== USER MANAGEMENT (SUPABASE + LOCAL FALLBACK) ====================
+    function loadManagedUsersLocal() {
       try {
         const parsed = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || '[]');
         managedUsers = Array.isArray(parsed) ? parsed : [];
-      } catch (e) { managedUsers = []; }
+      } catch (e) {
+        managedUsers = [];
+      }
     }
 
-    function saveManagedUsers() {
+    function saveManagedUsersLocal() {
       localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(managedUsers));
     }
 
-    function getAllLoginAccounts() {
-      return [
-        { username: ADMIN_USER, password: ADMIN_PASS, role: 'Admin', builtIn: true },
-        ...managedUsers
-      ];
+    async function syncUsersFromSupabase(silent = false) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg)) return false;
+      try {
+        const endpoint = `${getSupabaseRestUrl(SUPABASE_USERS_TABLE, cfg)}?select=username,password_hash,role&order=username.asc`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getSupabaseHeaders(cfg, false)
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          managedUsers = rows
+            .filter((r) => r.username && String(r.username).toLowerCase() !== ADMIN_USER.toLowerCase())
+            .map((r) => ({
+              username: String(r.username),
+              passwordHash: String(r.password_hash || ''),
+              role: ['Admin', 'SuperUser', 'User'].includes(r.role) ? r.role : 'User'
+            }));
+          saveManagedUsersLocal();
+          if (hasPermission('manageUsers')) renderManagedUsers();
+        }
+        return true;
+      } catch (err) {
+        console.warn('Sync users from Supabase failed:', err);
+        if (!silent) {
+          alert('ดึงรายชื่อผู้ใช้จาก Supabase ไม่สำเร็จ (ใช้ข้อมูลสำรองในเครื่อง): ' + err.message);
+        }
+        return false;
+      }
+    }
+
+    async function upsertUserToSupabase(userObj) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg)) return { synced: false };
+      const endpoint = `${getSupabaseRestUrl(SUPABASE_USERS_TABLE, cfg)}?on_conflict=username`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          ...getSupabaseHeaders(cfg, true),
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify([{
+          username: userObj.username,
+          password_hash: userObj.passwordHash,
+          role: userObj.role,
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      return { synced: true };
+    }
+
+    async function deleteUserFromSupabase(username) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg)) return { synced: false };
+      const endpoint = `${getSupabaseRestUrl(SUPABASE_USERS_TABLE, cfg)}?username=eq.${encodeURIComponent(username)}`;
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: getSupabaseHeaders(cfg, false)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      return { synced: true };
     }
 
     function hasPermission(permission) {
@@ -1299,16 +1340,19 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       pendingAdminAction = action;
       const titleEl = document.getElementById('adminLoginTitle');
       const descEl = document.getElementById('adminLoginDesc');
-      titleEl.textContent = action?.type === 'settings'
-        ? 'เข้าสู่ระบบ Admin (ตั้งค่า Supabase & Telegram)'
-        : action?.type === 'tab' && action?.tab === 'manage'
-          ? 'เข้าสู่ระบบผู้มีสิทธิ์จัดการอุปกรณ์'
-          : 'เข้าสู่ระบบเพื่อบันทึกผลตรวจเช็ค';
-      descEl.textContent = action?.type === 'settings'
-        ? 'ฟังก์ชันนี้อนุญาตเฉพาะ Admin'
-        : action?.type === 'tab' && action?.tab === 'manage'
-          ? 'กรุณาเข้าสู่ระบบด้วยบัญชี Admin หรือ SuperUser'
-          : 'กรุณาเข้าสู่ระบบด้วย Username และ Password ก่อนดำเนินการ';
+      if (action?.type === 'settings') {
+        titleEl.textContent = 'เข้าสู่ระบบ Admin (ตั้งค่า Supabase & Telegram)';
+        descEl.textContent = 'ฟังก์ชันนี้อนุญาตเฉพาะผู้มีสิทธิ์ระดับ Admin เท่านั้น';
+      } else if (action?.type === 'tab' && action?.tab === 'manage') {
+        titleEl.textContent = 'เข้าสู่ระบบผู้มีสิทธิ์จัดการอุปกรณ์';
+        descEl.textContent = 'กรุณาเข้าสู่ระบบด้วยบัญชีระดับ Admin หรือ SuperUser';
+      } else if (action?.type === 'saveInspection') {
+        titleEl.textContent = 'เข้าสู่ระบบก่อนบันทึกผลการตรวจเช็ค';
+        descEl.textContent = 'ระบบบังคับให้เข้าสู่ระบบก่อนบันทึกข้อมูล (รองรับ Admin, SuperUser และ User)';
+      } else {
+        titleEl.textContent = 'เข้าสู่ระบบใช้งานระบบตรวจเช็ค';
+        descEl.textContent = 'กรุณากรอก Username และ Password เพื่อเข้าใช้งานระบบ';
+      }
       document.getElementById('adminUserInput').value = '';
       document.getElementById('adminPassInput').value = '';
       const errEl = document.getElementById('adminLoginError');
@@ -1327,33 +1371,56 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       modal.classList.remove('flex');
     }
 
-    function submitAdminLogin(event) {
+    async function submitAdminLogin(event) {
       event.preventDefault();
       const u = document.getElementById('adminUserInput').value.trim();
       const p = document.getElementById('adminPassInput').value;
       const errEl = document.getElementById('adminLoginError');
-      const account = getAllLoginAccounts().find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
+      const loginBtn = document.getElementById('loginSubmitBtn');
 
-      if (!account) {
-        errEl.textContent = 'Username หรือ Password ไม่ถูกต้อง';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      loginBtn.disabled = true;
+      try {
+        await syncUsersFromSupabase(true);
+        const inputHash = await hashPasswordSha256(p);
 
-      currentUser = { username: account.username, role: account.role };
-      isAdminAuthenticated = account.role === 'Admin';
-      updateAdminSessionUI();
-      const actionToRun = pendingAdminAction;
-      closeAdminLoginModal();
+        let matchedAccount = null;
+        if (u.toLowerCase() === ADMIN_USER.toLowerCase() && p === ADMIN_PASS) {
+          matchedAccount = { username: ADMIN_USER, role: 'Admin' };
+        } else {
+          const found = managedUsers.find((x) => {
+            if (x.username.toLowerCase() !== u.toLowerCase()) return false;
+            if (x.passwordHash) return x.passwordHash === inputHash;
+            if (x.password) return x.password === p;
+            return false;
+          });
+          if (found) {
+            matchedAccount = { username: found.username, role: found.role };
+          }
+        }
 
-      if (actionToRun?.type === 'settings') {
-        if (hasPermission('settings')) openSettingsModal();
-        else alert('สิทธิ์ไม่เพียงพอ: เฉพาะ Admin เท่านั้น');
-      } else if (actionToRun?.type === 'tab' && actionToRun?.tab) {
-        if (hasPermission('manageEquipment')) switchTab(actionToRun.tab);
-        else alert('สิทธิ์ไม่เพียงพอสำหรับจัดการอุปกรณ์');
-      } else if (actionToRun?.type === 'saveInspection') {
-        openConfirmInspectionModal();
+        if (!matchedAccount) {
+          errEl.textContent = 'Username หรือ Password ไม่ถูกต้อง';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        currentUser = matchedAccount;
+        isAdminAuthenticated = matchedAccount.role === 'Admin';
+        updateAdminSessionUI();
+        const actionToRun = pendingAdminAction;
+        closeAdminLoginModal();
+
+        if (actionToRun?.type === 'settings') {
+          if (hasPermission('settings')) openSettingsModal();
+          else alert('สิทธิ์ไม่เพียงพอ: เฉพาะ Admin เท่านั้นที่ตั้งค่าระบบได้');
+        } else if (actionToRun?.type === 'tab' && actionToRun?.tab) {
+          if (hasPermission('manageEquipment')) switchTab(actionToRun.tab);
+          else alert('สิทธิ์ไม่เพียงพอ: บัญชีระดับ User มีสิทธิ์บันทึกข้อมูลตรวจเช็คเท่านั้น');
+        } else if (actionToRun?.type === 'saveInspection') {
+          openConfirmInspectionModal();
+        }
+      } finally {
+        loginBtn.disabled = false;
       }
     }
 
@@ -1362,36 +1429,53 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       isAdminAuthenticated = false;
       pendingAdminAction = null;
       cancelEditEquipmentItem();
+      resetManagedUserForm();
       closeSettingsModal();
       closeConfirmInspectionModal();
       updateAdminSessionUI();
       if (!document.getElementById('view-manage').classList.contains('hidden')) switchTab('form');
+      document.getElementById('submitMessage').className = 'text-sm font-medium text-slate-600';
       document.getElementById('submitMessage').textContent = 'ออกจากระบบแล้ว กรุณาเข้าสู่ระบบอีกครั้งก่อนบันทึกข้อมูล';
     }
 
     function updateAdminSessionUI() {
       const badge = document.getElementById('adminSessionBadge');
+      const loginBtn = document.getElementById('loginHeaderBtn');
       const logoutBtn = document.getElementById('adminLogoutHeaderBtn');
       const manageTab = document.getElementById('tab-manage');
       const settingsBtn = document.getElementById('settingsHeaderBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const submitMsg = document.getElementById('submitMessage');
+
       if (currentUser) {
         badge.textContent = `🔐 ${currentUser.username} (${currentUser.role})`;
         badge.classList.remove('hidden');
         badge.classList.add('inline-flex');
+        loginBtn.classList.add('hidden');
         logoutBtn.classList.remove('hidden');
+        submitBtn.innerHTML = `บันทึกผลการตรวจเช็คและแจ้งเตือน (<span class="total-items-count">${equipmentCatalog.filter((x) => x.active !== false).length}</span> รายการ)`;
+        submitMsg.className = 'text-sm font-medium text-emerald-700';
+        submitMsg.textContent = `เข้าสู่ระบบในฐานะ ${currentUser.username} (${currentUser.role}) พร้อมบันทึกข้อมูล`;
       } else {
         badge.classList.add('hidden');
         badge.classList.remove('inline-flex');
+        loginBtn.classList.remove('hidden');
         logoutBtn.classList.add('hidden');
+        submitBtn.innerHTML = `🔒 บันทึกผลการตรวจเช็คและแจ้งเตือน (<span class="total-items-count">${equipmentCatalog.filter((x) => x.active !== false).length}</span> รายการ)`;
+        submitMsg.className = 'text-sm font-medium text-slate-600';
+        submitMsg.textContent = 'ต้องเข้าสู่ระบบก่อนบันทึกผลการตรวจเช็ค (รองรับสิทธิ์ Admin, SuperUser และ User)';
       }
+
       manageTab.textContent = hasPermission('manageEquipment') ? '🔓 จัดการอุปกรณ์' : '🔒 จัดการอุปกรณ์';
       settingsBtn.textContent = hasPermission('settings') ? '🔓 ⚙ ตั้งค่า Supabase & Telegram' : '🔒 ⚙ ตั้งค่า Supabase & Telegram';
+
       const panel = document.getElementById('userManagementPanel');
       if (panel) panel.classList.toggle('hidden', !hasPermission('manageUsers'));
       const manageForm = document.getElementById('manageEquipmentForm');
       if (manageForm) manageForm.classList.toggle('hidden', !hasPermission('manageEquipment'));
       const resetBtn = document.querySelector('button[onclick="resetDefaultEquipmentCatalog()"]');
       if (resetBtn) resetBtn.classList.toggle('hidden', !hasPermission('manageEquipment'));
+
       if (typeof renderManageEquipmentSection === 'function' && !document.getElementById('view-manage').classList.contains('hidden')) {
         renderManageEquipmentSection();
       }
@@ -1405,6 +1489,12 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         /[^A-Za-z0-9]/.test(password);
     }
 
+    function getRoleBadgeClass(role) {
+      if (role === 'Admin') return 'bg-pink-100 text-pink-800';
+      if (role === 'SuperUser') return 'bg-sky-100 text-sky-900';
+      return 'bg-slate-100 text-slate-700';
+    }
+
     function renderManagedUsers() {
       const tbody = document.getElementById('managedUsersTableBody');
       if (!tbody) return;
@@ -1413,27 +1503,33 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         return;
       }
       const rows = [
-        `<tr><td class="py-2.5 px-3 font-semibold">Admin <span class="text-xs text-slate-400">(บัญชีเริ่มต้น)</span></td><td class="py-2.5 px-3">Admin</td><td class="py-2.5 px-3 text-center text-xs text-slate-400">บัญชีระบบ</td></tr>`,
-        ...managedUsers.map(u => `<tr>
+        `<tr>
+          <td class="py-2.5 px-3 font-semibold">Admin <span class="text-xs text-slate-400">(บัญชีเริ่มต้น)</span></td>
+          <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800">Admin</span></td>
+          <td class="py-2.5 px-3 text-center text-xs text-slate-400">บัญชีระบบ</td>
+        </tr>`,
+        ...managedUsers.map((u) => `<tr>
           <td class="py-2.5 px-3 font-semibold">${escapeHtml(u.username)}</td>
-          <td class="py-2.5 px-3">${escapeHtml(u.role)}</td>
-          <td class="py-2.5 px-3 text-center whitespace-nowrap">
-            <button type="button" onclick="editManagedUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded bg-sky-100 text-sky-900 text-xs font-semibold">แก้ไข</button>
-            <button type="button" onclick="deleteManagedUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded bg-rose-100 text-rose-800 text-xs font-semibold">ลบ</button>
-          </td></tr>`)
+          <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getRoleBadgeClass(u.role)}">${escapeHtml(u.role)}</span></td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap space-x-1">
+            <button type="button" onclick="editManagedUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer">แก้ไข</button>
+            <button type="button" onclick="deleteManagedUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-semibold cursor-pointer">ลบ</button>
+          </td>
+        </tr>`)
       ];
       tbody.innerHTML = rows.join('');
     }
 
     function resetManagedUserForm() {
-      document.getElementById('userManagementForm').reset();
+      const form = document.getElementById('userManagementForm');
+      if (form) form.reset();
       document.getElementById('editUsername').value = '';
       document.getElementById('managedPassword').required = true;
       document.getElementById('passwordRequiredHint').textContent = '(จำเป็น)';
       document.getElementById('userManagementMessage').textContent = '';
     }
 
-    function saveManagedUser(event) {
+    async function saveManagedUser(event) {
       event.preventDefault();
       if (!hasPermission('manageUsers')) return alert('เฉพาะ Admin เท่านั้น');
       const oldName = document.getElementById('editUsername').value;
@@ -1441,42 +1537,73 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       const password = document.getElementById('managedPassword').value;
       const role = document.getElementById('managedRole').value;
       const msg = document.getElementById('userManagementMessage');
+      const saveBtn = document.getElementById('saveManagedUserBtn');
+
       if (!username) return;
       if (username.toLowerCase() === ADMIN_USER.toLowerCase()) {
         msg.textContent = 'ไม่สามารถใช้หรือแก้ไขชื่อบัญชี Admin เริ่มต้นได้';
         msg.className = 'text-xs font-semibold text-rose-600';
         return;
       }
-      const existingIndex = managedUsers.findIndex(x => x.username.toLowerCase() === oldName.toLowerCase());
+
+      const existingIndex = managedUsers.findIndex((x) => x.username.toLowerCase() === oldName.toLowerCase());
       const duplicate = managedUsers.some((x, i) => x.username.toLowerCase() === username.toLowerCase() && i !== existingIndex);
       if (duplicate) {
         msg.textContent = 'มี Username นี้อยู่แล้ว';
         msg.className = 'text-xs font-semibold text-rose-600';
         return;
       }
+
+      let passwordHash = '';
       if (existingIndex >= 0 && !password) {
-        managedUsers[existingIndex] = { ...managedUsers[existingIndex], username, role };
+        passwordHash = managedUsers[existingIndex].passwordHash || '';
       } else {
         if (!passwordMeetsPolicy(password)) {
           msg.textContent = PASSWORD_POLICY_MESSAGE;
           msg.className = 'text-xs font-semibold text-rose-600';
           return;
         }
-        const user = { username, password, role };
-        if (existingIndex >= 0) managedUsers[existingIndex] = user;
-        else managedUsers.push(user);
+        passwordHash = await hashPasswordSha256(password);
       }
-      saveManagedUsers();
-      renderManagedUsers();
-      resetManagedUserForm();
-      msg.textContent = 'บันทึกข้อมูลผู้ใช้งานเรียบร้อยแล้ว';
-      msg.className = 'text-xs font-semibold text-emerald-700';
+
+      saveBtn.disabled = true;
+      try {
+        const userObj = { username, passwordHash, role };
+        if (existingIndex >= 0) {
+          const prevUsername = managedUsers[existingIndex].username;
+          if (prevUsername !== username) {
+            await deleteUserFromSupabase(prevUsername).catch(() => {});
+          }
+          managedUsers[existingIndex] = userObj;
+        } else {
+          managedUsers.push(userObj);
+        }
+
+        saveManagedUsersLocal();
+        let dbStatusText = ' (บันทึกในเครื่องแล้ว)';
+        try {
+          const syncRes = await upsertUserToSupabase(userObj);
+          if (syncRes.synced) {
+            dbStatusText = ' และบันทึกลง Supabase เรียบร้อยแล้ว';
+            await syncUsersFromSupabase(true);
+          }
+        } catch (err) {
+          dbStatusText = ` แต่ส่งไป Supabase ไม่สำเร็จ: ${err.message}`;
+        }
+
+        renderManagedUsers();
+        resetManagedUserForm();
+        msg.textContent = 'บันทึกข้อมูลผู้ใช้งานเรียบร้อยแล้ว' + dbStatusText;
+        msg.className = 'text-xs font-semibold text-emerald-700';
+      } finally {
+        saveBtn.disabled = false;
+      }
     }
 
     function editManagedUser(encodedName) {
       if (!hasPermission('manageUsers')) return;
       const username = decodeURIComponent(encodedName);
-      const user = managedUsers.find(x => x.username === username);
+      const user = managedUsers.find((x) => x.username === username);
       if (!user) return;
       document.getElementById('editUsername').value = user.username;
       document.getElementById('managedUsername').value = user.username;
@@ -1484,19 +1611,26 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       document.getElementById('managedPassword').required = false;
       document.getElementById('passwordRequiredHint').textContent = '(เว้นว่างเพื่อคงรหัสผ่านเดิม)';
       document.getElementById('managedRole').value = user.role;
+      document.getElementById('userManagementMessage').className = 'text-xs font-semibold text-sky-700';
       document.getElementById('userManagementMessage').textContent = 'กำลังแก้ไขบัญชี: ' + user.username;
     }
 
-    function deleteManagedUser(encodedName) {
+    async function deleteManagedUser(encodedName) {
       if (!hasPermission('manageUsers')) return;
       const username = decodeURIComponent(encodedName);
       if (!confirm(`ยืนยันลบบัญชี ${username} ใช่หรือไม่?`)) return;
-      managedUsers = managedUsers.filter(x => x.username !== username);
-      saveManagedUsers();
+      managedUsers = managedUsers.filter((x) => x.username !== username);
+      saveManagedUsersLocal();
+      try {
+        await deleteUserFromSupabase(username);
+      } catch (err) {
+        console.warn('Delete user Supabase error:', err);
+      }
       renderManagedUsers();
       resetManagedUserForm();
     }
 
+    // ==================== EQUIPMENT MANAGEMENT ====================
     function populateManageCategorySelect() {
       const sel = document.getElementById('manageCategorySelect');
       const currentVal = sel.value || CATEGORIES[0].id;
@@ -2047,6 +2181,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         </p>
 
         <div class="bg-pink-50/60 border border-pink-200 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm">
+          <div><span class="font-bold text-slate-800">ผู้บันทึกบัญชี:</span> ${escapeHtml(currentUser.username)} (${escapeHtml(currentUser.role)})</div>
           <div><span class="font-bold text-slate-800">รถพยาบาล:</span> ${escapeHtml(selectedVehicle)}</div>
           <div><span class="font-bold text-slate-800">ผู้ตรวจเช็ค:</span> ${escapeHtml(inspector)}</div>
           <div><span class="font-bold text-slate-800">เวรการทำงาน:</span> ${escapeHtml(selectedShift)}</div>
@@ -2131,7 +2266,7 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         id: 'CHK-' + Date.now(),
         dateStr,
         vehicle: selectedVehicle,
-        inspector,
+        inspector: `${inspector} [${currentUser.username}]`,
         shift: selectedShift,
         readyCount,
         repairCount,
@@ -2249,7 +2384,10 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
 
     async function refreshAllData() {
       if (hasSupabaseConfig()) {
-        await fetchRecordsFromSupabase(false);
+        await Promise.all([
+          fetchRecordsFromSupabase(false),
+          syncUsersFromSupabase(true)
+        ]);
       } else {
         loadRecordsLocal();
       }
@@ -2484,11 +2622,11 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
     }
 
     function getSelectedSettingsConnections() {
-      return Array.from(document.querySelectorAll('.settings-connection-check:checked')).map(el => el.value);
+      return Array.from(document.querySelectorAll('.settings-connection-check:checked')).map((el) => el.value);
     }
 
     function setAllSettingsConnections(checked) {
-      document.querySelectorAll('.settings-connection-check').forEach(el => { el.checked = checked; });
+      document.querySelectorAll('.settings-connection-check').forEach((el) => { el.checked = checked; });
       updateSettingsSections();
     }
 
@@ -2567,10 +2705,4 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
     document.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
-</html>   เพิ่ม ปรับโค้ดให้เป็นเวอร์ชัน ambulance_check_yarang_v2.2 by meta.html โดยเพิ่มระบบบังคับ Login ก่อนบันทึกข้อมูล และระบบจัดการผู้ใช้งานในหน้า จัดการอุปกรณ์ สำหรับ Admin (Admin / @Yr11430) ที่สามารถเพิ่ม แก้ไข และลบ Username และ Password ตามนโยบายรหัสผ่าน 8 ตัวอักษรขึ้นไป (มีตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ) พร้อมกำหนดสิทธิ์ 3 ระดับ:
-
-Admin: เข้าได้ทุกส่วน (จัดการอุปกรณ์ จัดการผู้ใช้ ตั้งค่า Supabase & Telegram และบันทึกข้อมูล)
-
-SuperUser: เพิ่ม ลบ แก้ไขรายการอุปกรณ์ในแต่ละหมวดหมู่ได้ และมีสิทธิ์บันทึกข้อมูลตรวจเช็คได้
-
-User: มีสิทธิ์บันทึกข้อมูลตรวจเช็คเพียงอย่างเดียว
+</html>
