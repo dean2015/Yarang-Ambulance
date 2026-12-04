@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.4 by meta)</title>
+  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.5 by meta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -597,12 +597,12 @@
           </div>
           <div>
             <label for="cfgSupabaseUrl" class="block text-xs font-semibold text-slate-600 mb-1">Supabase Project URL:</label>
-            <input id="cfgSupabaseUrl" type="text" placeholder="https://xxxx.supabase.co"
+            <input id="cfgSupabaseUrl" type="text" placeholder="https://taciizgipgfydlpbxvhl.supabase.co"
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label for="cfgSupabaseKey" class="block text-xs font-semibold text-slate-600 mb-1">Supabase Anon Key:</label>
-            <input id="cfgSupabaseKey" type="password" placeholder="eyJhbGciOi..."
+            <input id="cfgSupabaseKey" type="password" placeholder="sb_publishable_..."
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
@@ -821,6 +821,8 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
     const SUPABASE_TABLE = 'ambulance_inspections';
     const STORAGE_RECORDS_KEY = 'yarang_ambulance_records_v1';
     const STORAGE_CONFIG_KEY = 'yarang_ambulance_config_v1';
+    const DEFAULT_SUPABASE_URL = 'https://taciizgipgfydlpbxvhl.supabase.co';
+    const DEFAULT_SUPABASE_KEY = 'sb_publishable_HTbP1hWGDLCBRlzTYbsOvQ_2Yq8vt84';
     const STORAGE_CATALOG_KEY = 'yarang_ambulance_catalog_v1';
 
     let equipmentCatalog = [];
@@ -935,7 +937,8 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
 
     function getConfig() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_CONFIG_KEY) || '{}');
+        const saved = JSON.parse(localStorage.getItem(STORAGE_CONFIG_KEY) || '{}');
+        return { ...saved, supabaseUrl: saved.supabaseUrl || DEFAULT_SUPABASE_URL, supabaseKey: saved.supabaseKey || DEFAULT_SUPABASE_KEY };
       } catch (e) {
         return {};
       }
@@ -990,8 +993,8 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       try {
         const cfg = getConfig();
         document.getElementById('cfgLogoUrl').value = cfg.logoUrl || DEFAULT_LOGO_SRC;
-        document.getElementById('cfgSupabaseUrl').value = cfg.supabaseUrl || '';
-        document.getElementById('cfgSupabaseKey').value = cfg.supabaseKey || '';
+        document.getElementById('cfgSupabaseUrl').value = cfg.supabaseUrl || DEFAULT_SUPABASE_URL;
+        document.getElementById('cfgSupabaseKey').value = cfg.supabaseKey || DEFAULT_SUPABASE_KEY;
         document.getElementById('cfgTelegramToken').value = cfg.telegramToken || '';
         document.getElementById('cfgTelegramChatId').value = cfg.telegramChatId || '';
         document.getElementById('cfgGasUrl').value = cfg.gasUrl || '';
