@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.2 by meta)</title>
+  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.4 by meta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -560,22 +560,34 @@
 
   <!-- Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h- flex flex-col shadow-xl overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-800">ตั้งค่าระบบ Supabase &amp; Telegram Notification</h3>
         <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-6 text-sm">
+        <div class="rounded-xl border border-pink-200 bg-pink-50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="block text-sm font-bold text-pink-900">เลือกประเภทการเชื่อมต่อที่ต้องการตั้งค่า (เลือกได้มากกว่า 1 รายการ)</span>
+            <button type="button" onclick="setAllSettingsConnections(true)" class="text-xs font-semibold text-pink-800 underline">เลือกทั้งหมด</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-lg border border-pink-200 bg-white p-3 cursor-pointer"><input type="checkbox" class="settings-connection-check" id="settingsCheckSupabase" value="supabase" checked onchange="updateSettingsSections()"><span>Supabase Database</span></label>
+            <label class="flex items-center gap-2 rounded-lg border border-pink-200 bg-white p-3 cursor-pointer"><input type="checkbox" class="settings-connection-check" id="settingsCheckTelegram" value="telegram" checked onchange="updateSettingsSections()"><span>Telegram Bot</span></label>
+            <label class="flex items-center gap-2 rounded-lg border border-pink-200 bg-white p-3 cursor-pointer"><input type="checkbox" class="settings-connection-check" id="settingsCheckGas" value="gas" checked onchange="updateSettingsSections()"><span>Google Sheets ผ่าน GAS</span></label>
+          </div>
+          <p class="text-xs text-pink-800">เลือกได้ตั้งแต่ 1 ระบบขึ้นไป ระบบที่ไม่ได้เลือกจะคงค่าที่บันทึกไว้เดิม</p>
+        </div>
         <!-- Logo URL -->
-        <div class="space-y-2">
+        <div id="settingsLogoSection" class="space-y-2">
           <h4 class="font-bold text-slate-800">โลโก้โรงพยาบาลยะรัง (ค่าเริ่มต้น: <code class="text-pink-700">logo_yarang.jpg</code>)</h4>
           <input id="cfgLogoUrl" type="text" placeholder="logo_yarang.jpg หรือวาง URL รูปภาพโลโก้"
             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
         <!-- 1. Supabase -->
-        <div class="space-y-3 pt-4 border-t border-slate-200">
+        <div id="settingsSupabaseSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">1. ตั้งค่า Supabase Database</h4>
             <button type="button" onclick="testSupabaseConnection()"
@@ -596,7 +608,7 @@
         </div>
 
         <!-- 2. Telegram -->
-        <div class="space-y-3 pt-4 border-t border-slate-200">
+        <div id="settingsTelegramSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">2. ตั้งค่าการแจ้งเตือน Telegram Bot</h4>
             <button type="button" onclick="testTelegram()"
@@ -622,7 +634,7 @@
         </div>
 
         <!-- 3. Google Apps Script Web App -->
-        <div class="space-y-3 pt-4 border-t border-slate-200">
+        <div id="settingsGasSection" class="space-y-3 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between gap-2">
             <h4 class="font-bold text-slate-800">3. เชื่อมต่อ Google Sheets ผ่าน GAS Web App</h4>
             <button type="button" onclick="testGASConnection()"
@@ -639,7 +651,7 @@
         </div>
 
         <!-- 4. GAS Code -->
-        <div class="space-y-2 pt-4 border-t border-slate-200">
+        <div id="settingsGasCodeSection" class="space-y-2 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">โค้ด Supabase API (พร้อมฟังก์ชัน Telegram ในตัว):</h4>
             <button type="button" onclick="copyGasCode()"
@@ -727,9 +739,14 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         <button type="button" onclick="resetSettings()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold cursor-pointer">
           คืนค่าเริ่มต้น
         </button>
-        <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-sm font-semibold cursor-pointer">
-          บันทึกการตั้งค่าทั้งหมด
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-sm font-semibold cursor-pointer">
+            ปิด
+          </button>
+          <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-sm font-semibold cursor-pointer">
+            บันทึกการตั้งค่า
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1007,16 +1024,28 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
         openAdminLoginModal({ type: 'settings' });
         return;
       }
-      const cfg = {
-        logoUrl: document.getElementById('cfgLogoUrl').value.trim() || DEFAULT_LOGO_SRC,
-        supabaseUrl: document.getElementById('cfgSupabaseUrl').value.trim(),
-        supabaseKey: document.getElementById('cfgSupabaseKey').value.trim(),
-        telegramToken: document.getElementById('cfgTelegramToken').value.trim(),
-        telegramChatId: document.getElementById('cfgTelegramChatId').value.trim(),
-        gasUrl: document.getElementById('cfgGasUrl').value.trim()
-      };
+      const selected = getSelectedSettingsConnections();
+      if (selected.length === 0) {
+        alert('กรุณาเลือกอย่างน้อย 1 ระบบที่ต้องการตั้งค่า');
+        return;
+      }
+      const cfg = getConfig();
+      if (selected.includes('supabase')) {
+        cfg.supabaseUrl = document.getElementById('cfgSupabaseUrl').value.trim();
+        cfg.supabaseKey = document.getElementById('cfgSupabaseKey').value.trim();
+      }
+      if (selected.includes('telegram')) {
+        cfg.telegramToken = document.getElementById('cfgTelegramToken').value.trim();
+        cfg.telegramChatId = document.getElementById('cfgTelegramChatId').value.trim();
+      }
+      if (selected.includes('gas')) {
+        cfg.gasUrl = document.getElementById('cfgGasUrl').value.trim();
+      }
+      if (selected.length === 3) {
+        cfg.logoUrl = document.getElementById('cfgLogoUrl').value.trim() || DEFAULT_LOGO_SRC;
+        applyLogoDisplay(cfg.logoUrl);
+      }
       localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(cfg));
-      applyLogoDisplay(cfg.logoUrl);
       closeSettingsModal();
       if (hasSupabaseConfig(cfg)) {
         await fetchRecordsFromSupabase(false);
@@ -2451,12 +2480,38 @@ function sendTelegramAlert(r, telegramToken, telegramChatId) {
       modal.classList.remove('flex');
     }
 
+    function getSelectedSettingsConnections() {
+      return Array.from(document.querySelectorAll('.settings-connection-check:checked')).map(el => el.value);
+    }
+
+    function setAllSettingsConnections(checked) {
+      document.querySelectorAll('.settings-connection-check').forEach(el => { el.checked = checked; });
+      updateSettingsSections();
+    }
+
+    function updateSettingsSections() {
+      const selected = getSelectedSettingsConnections();
+      const allSelected = selected.length === 3;
+      const show = (id, visible) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !visible);
+      };
+      show('settingsLogoSection', allSelected);
+      show('settingsSupabaseSection', selected.includes('supabase'));
+      show('settingsTelegramSection', selected.includes('telegram'));
+      show('settingsGasSection', selected.includes('gas'));
+      show('settingsGasCodeSection', selected.includes('gas'));
+      const saveBtn = document.querySelector('#settingsModal button[onclick="saveSettings()"]');
+      if (saveBtn) saveBtn.textContent = selected.length === 3 ? 'บันทึกการตั้งค่าทั้งหมด' : 'บันทึกการตั้งค่าที่เลือก';
+    }
+
     function openSettingsModal() {
       if (!hasPermission('settings')) {
         openAdminLoginModal({ type: 'settings' });
         return;
       }
       loadConfig();
+      setAllSettingsConnections(true);
       const modal = document.getElementById('settingsModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
