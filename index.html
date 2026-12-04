@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+html_code = '''<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.2 by meta)</title>
+  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.3 by meta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -36,7 +36,7 @@
             </span>
           </div>
           <p class="text-sm text-pink-100 mt-0.5">
-            กลุ่มงานการพยาบาลผู้ป่วยนอกและอุบัติเหตุฉุกเฉิน โรงพยาบาลยะรัง (v2.2 by meta)
+            กลุ่มงานการพยาบาลผู้ป่วยนอกและอุบัติเหตุฉุกเฉิน โรงพยาบาลยะรัง (v2.3 by meta)
           </p>
         </div>
       </div>
@@ -157,6 +157,11 @@
             <input id="equipmentSearch" type="text" oninput="renderEquipmentForm()" placeholder="ค้นหาชื่ออุปกรณ์ด่วน..."
               class="w-56 sm:w-64 rounded-xl border border-slate-300 pl-8 pr-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-500" />
           </div>
+
+          <button type="button" onclick="syncEquipmentCatalogFromSupabase(false)"
+            class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-semibold transition cursor-pointer">
+            🔄 อัปเดตรายการอุปกรณ์ล่าสุด
+          </button>
         </div>
 
         <div id="categoryPills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -343,13 +348,17 @@
       <div class="bg-white rounded-2xl shadow-sm border-2 border-pink-200 p-5 space-y-5">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-pink-100">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">จัดการอุปกรณ์แต่ละหมวดหมู่</h2>
+            <h2 class="text-lg font-bold text-slate-900">จัดการอุปกรณ์แต่ละหมวดหมู่ (ซิงค์กับ Supabase ทุกผู้ใช้งาน)</h2>
             <p class="text-xs sm:text-sm text-slate-500">
-              เพิ่ม แก้ไข หรือลบรายการอุปกรณ์ในแต่ละหมวดหมู่ (สิทธิ์ผู้ดูแลระบบ: Admin / SuperUser)
+              เพิ่ม แก้ไข ลบ หรือเปิด/ปิดการใช้งานรายการอุปกรณ์ — การเปลี่ยนแปลงจะมีผลกับผู้ใช้งานทุกเครื่องทันที (ตาราง <code class="text-pink-700">ambulance_equipment_catalog</code>)
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="syncEquipmentCatalogFromSupabase(false)"
+              class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              ซิงค์รายการจาก Supabase
+            </button>
             <button type="button" onclick="resetDefaultEquipmentCatalog()"
               class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs sm:text-sm font-semibold transition cursor-pointer">
               คืนค่ารายการเริ่มต้น
@@ -424,7 +433,7 @@
                 <th class="py-3 px-3">Slug</th>
                 <th class="py-3 px-3 text-center">ขั้นต่ำ</th>
                 <th class="py-3 px-3 text-center">ตั้งต้น</th>
-                <th class="py-3 px-3 text-center">สถานะ</th>
+                <th class="py-3 px-3 text-center">สถานะ (ทุก User)</th>
                 <th class="py-3 px-3 text-center w-52">จัดการ</th>
               </tr>
             </thead>
@@ -714,7 +723,8 @@ function doPost(e) {
     const ADMIN_USER = 'Admin';
     const ADMIN_PASS = '@Yr11430';
     const SUPABASE_USERS_TABLE = 'ambulance_users';
-    const STORAGE_USERS_KEY = 'yarang_ambulance_users_v22';
+    const SUPABASE_CATALOG_TABLE = 'ambulance_equipment_catalog';
+    const STORAGE_USERS_KEY = 'yarang_ambulance_users_v23';
     const PASSWORD_POLICY_MESSAGE = 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร ประกอบด้วยตัวพิมพ์เล็ก (a-z), ตัวพิมพ์ใหญ่ (A-Z), ตัวเลข (0-9) และอักขระพิเศษ';
     let currentUser = null;
     let managedUsers = [];
@@ -769,7 +779,8 @@ function doPost(e) {
             minQty: s ? s.minQty : 1,
             defaultQty: s ? s.qty : 1,
             categoryId: cat.id,
-            active: true
+            active: true,
+            sortOrder: idx
           });
           idx++;
         }
@@ -783,7 +794,7 @@ function doPost(e) {
     const STORAGE_CONFIG_KEY = 'yarang_ambulance_config_v1';
     const DEFAULT_SUPABASE_URL = 'https://taciizgipgfydlpbxvhl.supabase.co';
     const DEFAULT_SUPABASE_KEY = 'sb_publishable_HTbP1hWGDLCBRlzTYbsOvQ_2Yq8vt84';
-    const STORAGE_CATALOG_KEY = 'yarang_ambulance_catalog_v1';
+    const STORAGE_CATALOG_KEY = 'yarang_ambulance_catalog_v23';
 
     let equipmentCatalog = [];
     let selectedVehicle = VEHICLES[0].id;
@@ -806,7 +817,7 @@ function doPost(e) {
     function getEnrichedEquipmentList() {
       return equipmentCatalog.filter((item) => item.active !== false).map((item) => {
         const cat = CATEGORIES.find((c) => c.id === item.categoryId) || CATEGORIES[0];
-        const catCount = equipmentCatalog.filter((x) => x.categoryId === cat.id).length;
+        const catCount = equipmentCatalog.filter((x) => x.categoryId === cat.id && x.active !== false).length;
         return {
           ...item,
           categoryName: cat.name,
@@ -820,23 +831,139 @@ function doPost(e) {
       return equipmentCatalog.filter((x) => x.categoryId === catId && x.active !== false).length;
     }
 
-    function loadCatalog() {
+    function loadCatalogLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_CATALOG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            equipmentCatalog = parsed.map((item) => ({ ...item, active: item.active !== false }));
-            saveCatalog();
+            equipmentCatalog = parsed.map((item, i) => ({
+              ...item,
+              active: item.active !== false,
+              sortOrder: Number(item.sortOrder ?? (i + 1))
+            }));
+            saveCatalogLocal();
             return;
           }
         }
       } catch (e) {}
       equipmentCatalog = buildDefaultEquipmentCatalog();
+      saveCatalogLocal();
     }
 
-    function saveCatalog() {
+    function saveCatalogLocal() {
       localStorage.setItem(STORAGE_CATALOG_KEY, JSON.stringify(equipmentCatalog));
+    }
+
+    // ==================== SHARED EQUIPMENT CATALOG (SUPABASE SYNC FOR ALL USERS) ====================
+    function mapDbCatalogRow(row, fallbackIdx = 0) {
+      return {
+        code: String(row.code),
+        categoryId: String(row.category_id || CATEGORIES[0].id),
+        name: String(row.name || row.code),
+        slug: String(row.slug || ''),
+        minQty: Number(row.min_qty ?? 1),
+        defaultQty: Number(row.default_qty ?? 1),
+        active: row.active !== false,
+        sortOrder: Number(row.sort_order ?? (fallbackIdx + 1))
+      };
+    }
+
+    function toDbCatalogRow(item, idx = 0) {
+      return {
+        code: item.code,
+        category_id: item.categoryId,
+        name: item.name,
+        slug: item.slug || '',
+        min_qty: Number(item.minQty ?? 1),
+        default_qty: Number(item.defaultQty ?? 1),
+        active: item.active !== false,
+        sort_order: Number(item.sortOrder ?? (idx + 1)),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    async function upsertCatalogItemsToSupabase(items) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg) || !Array.isArray(items) || items.length === 0) return { synced: false };
+      const endpoint = `${getSupabaseRestUrl(SUPABASE_CATALOG_TABLE, cfg)}?on_conflict=code`;
+      const payload = items.map((it, idx) => toDbCatalogRow(it, idx));
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          ...getSupabaseHeaders(cfg, true),
+          Prefer: 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      return { synced: true };
+    }
+
+    async function deleteCatalogItemFromSupabase(code) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg)) return { synced: false };
+      const endpoint = `${getSupabaseRestUrl(SUPABASE_CATALOG_TABLE, cfg)}?code=eq.${encodeURIComponent(code)}`;
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: getSupabaseHeaders(cfg, false)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      return { synced: true };
+    }
+
+    async function syncEquipmentCatalogFromSupabase(silent = false) {
+      const cfg = getConfig();
+      if (!hasSupabaseConfig(cfg)) return false;
+      try {
+        const endpoint = `${getSupabaseRestUrl(SUPABASE_CATALOG_TABLE, cfg)}?select=*&order=sort_order.asc,code.asc`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getSupabaseHeaders(cfg, false)
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          equipmentCatalog = rows.map((r, i) => mapDbCatalogRow(r, i));
+          saveCatalogLocal();
+        } else if (Array.isArray(rows) && rows.length === 0) {
+          // ถ้าในตาราง Supabase ยังว่าง ให้ Seed รายการเริ่มต้นขึ้นไปอัตโนมัติเพื่อให้ทุก User เห็นตรงกัน
+          if (equipmentCatalog.length === 0) {
+            equipmentCatalog = buildDefaultEquipmentCatalog();
+          }
+          await upsertCatalogItemsToSupabase(equipmentCatalog);
+          saveCatalogLocal();
+        }
+
+        syncTotalCountLabels();
+        syncFormStateWithCatalog();
+        populateManageCategorySelect();
+        renderCategoryPills();
+        renderEquipmentForm();
+        updateLiveCounts();
+        if (hasPermission('manageEquipment') && !document.getElementById('view-manage').classList.contains('hidden')) {
+          renderManageEquipmentSection();
+        }
+        if (!silent) {
+          alert('อัปเดตรายการอุปกรณ์และสถานะเปิด/ปิดล่าสุดจาก Supabase เรียบร้อยแล้ว');
+        }
+        return true;
+      } catch (err) {
+        console.warn('Sync equipment catalog from Supabase failed:', err);
+        if (!silent) {
+          alert('ซิงค์รายการอุปกรณ์จาก Supabase ไม่สำเร็จ (ใช้ข้อมูลในเครื่องแทน): ' + err.message);
+        }
+        return false;
+      }
     }
 
     function syncTotalCountLabels() {
@@ -875,7 +1002,7 @@ function doPost(e) {
     }
 
     async function initApp() {
-      loadCatalog();
+      loadCatalogLocal();
       loadManagedUsersLocal();
       syncTotalCountLabels();
       setDefaultDateTime();
@@ -891,6 +1018,7 @@ function doPost(e) {
       updateAdminSessionUI();
 
       await Promise.all([
+        syncEquipmentCatalogFromSupabase(true),
         fetchRecordsFromSupabase(true),
         syncUsersFromSupabase(true)
       ]);
@@ -1021,6 +1149,7 @@ function doPost(e) {
       closeSettingsModal();
       if (hasSupabaseConfig(cfg)) {
         await Promise.all([
+          syncEquipmentCatalogFromSupabase(true),
           fetchRecordsFromSupabase(false),
           syncUsersFromSupabase(true)
         ]);
@@ -1133,7 +1262,7 @@ function doPost(e) {
         readyCount: Number(row.ready_count ?? row.readyCount ?? 0),
         repairCount: Number(row.repair_count ?? row.repairCount ?? 0),
         refillCount: Number(row.refill_count ?? row.refillCount ?? 0),
-        totalCount: Number(row.total_count ?? row.totalCount ?? equipmentCatalog.length),
+        totalCount: Number(row.total_count ?? row.totalCount ?? equipmentCatalog.filter((x) => x.active !== false).length),
         items: parsedItems,
         timestamp: Number(row.timestamp || new Date(dateStr).getTime() || Date.now())
       };
@@ -1410,6 +1539,9 @@ function doPost(e) {
         const actionToRun = pendingAdminAction;
         closeAdminLoginModal();
 
+        // ซิงค์รายการอุปกรณ์ล่าสุด (รวมสถานะเปิด/ปิด) ทันทีหลัง Login
+        await syncEquipmentCatalogFromSupabase(true);
+
         if (actionToRun?.type === 'settings') {
           if (hasPermission('settings')) openSettingsModal();
           else alert('สิทธิ์ไม่เพียงพอ: เฉพาะ Admin เท่านั้นที่ตั้งค่าระบบได้');
@@ -1630,7 +1762,7 @@ function doPost(e) {
       resetManagedUserForm();
     }
 
-    // ==================== EQUIPMENT MANAGEMENT ====================
+    // ==================== EQUIPMENT MANAGEMENT (SYNCED TO ALL USERS VIA SUPABASE) ====================
     function populateManageCategorySelect() {
       const sel = document.getElementById('manageCategorySelect');
       const currentVal = sel.value || CATEGORIES[0].id;
@@ -1691,21 +1823,28 @@ function doPost(e) {
       `).join('');
     }
 
-    function toggleEquipmentActive(code) {
+    async function toggleEquipmentActive(code) {
       if (!hasPermission('manageEquipment')) return;
       const item = equipmentCatalog.find((x) => x.code === code);
       if (!item) return;
       const willEnable = item.active === false;
       const action = willEnable ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
-      if (!confirm(`ยืนยัน${action}รายการ "${item.name}" (${item.code}) ใช่หรือไม่?`)) return;
+      if (!confirm(`ยืนยัน${action}รายการ "${item.name}" (${item.code}) สำหรับผู้ใช้งานทุกคนใช่หรือไม่?`)) return;
+
       item.active = willEnable;
-      saveCatalog();
+      saveCatalogLocal();
       syncTotalCountLabels();
       syncFormStateWithCatalog();
       renderManageEquipmentSection();
       renderCategoryPills();
       renderEquipmentForm();
       updateLiveCounts();
+
+      try {
+        await upsertCatalogItemsToSupabase([item]);
+      } catch (err) {
+        alert(`บันทึกสถานะลงเครื่องแล้ว แต่ส่งไป Supabase ไม่สำเร็จ (ผู้ใช้อื่นอาจยังไม่เห็นการเปลี่ยนแปลง): ${err.message}`);
+      }
     }
 
     function startEditEquipmentItem(code) {
@@ -1737,7 +1876,7 @@ function doPost(e) {
       document.getElementById('cancelEditItemBtn').classList.add('hidden');
     }
 
-    function saveEquipmentItem(event) {
+    async function saveEquipmentItem(event) {
       event.preventDefault();
       if (!hasPermission('manageEquipment')) return;
 
@@ -1751,6 +1890,7 @@ function doPost(e) {
       if (!name) return;
 
       const slug = rawSlug || name.toLowerCase().replace(/[^a-z0-9ก-ฮ]+/g, '-').replace(/^-|-$/g, '') || 'item';
+      let savedItem = null;
 
       if (editCode) {
         const idx = equipmentCatalog.findIndex((x) => x.code === editCode);
@@ -1763,6 +1903,7 @@ function doPost(e) {
             minQty,
             defaultQty
           };
+          savedItem = equipmentCatalog[idx];
           if (!formState[editCode]) {
             formState[editCode] = { status: 'พร้อมใช้', qty: defaultQty, note: '' };
           } else {
@@ -1771,19 +1912,21 @@ function doPost(e) {
         }
       } else {
         const newCode = generateNextEquipmentCode();
-        equipmentCatalog.push({
+        savedItem = {
           code: newCode,
           categoryId: catId,
           name,
           slug,
           minQty,
           defaultQty,
-          active: true
-        });
+          active: true,
+          sortOrder: equipmentCatalog.length + 1
+        };
+        equipmentCatalog.push(savedItem);
         formState[newCode] = { status: 'พร้อมใช้', qty: defaultQty, note: '' };
       }
 
-      saveCatalog();
+      saveCatalogLocal();
       syncTotalCountLabels();
       syncFormStateWithCatalog();
       cancelEditEquipmentItem();
@@ -1791,32 +1934,48 @@ function doPost(e) {
       renderCategoryPills();
       renderEquipmentForm();
       updateLiveCounts();
+
+      if (savedItem) {
+        try {
+          await upsertCatalogItemsToSupabase([savedItem]);
+        } catch (err) {
+          alert(`บันทึกลงเครื่องแล้ว แต่ส่งรายการไป Supabase ไม่สำเร็จ: ${err.message}`);
+        }
+      }
     }
 
-    function deleteEquipmentItem(code) {
+    async function deleteEquipmentItem(code) {
       if (!hasPermission('manageEquipment')) return;
       const item = equipmentCatalog.find((x) => x.code === code);
       if (!item) return;
 
-      if (!confirm(`ยืนยันลบรายการ "${item.name}" (${item.code}) ใช่หรือไม่?`)) return;
+      if (!confirm(`ยืนยันลบรายการ "${item.name}" (${item.code}) สำหรับผู้ใช้งานทุกคนใช่หรือไม่?`)) return;
 
       equipmentCatalog = equipmentCatalog.filter((x) => x.code !== code);
       delete formState[code];
 
-      saveCatalog();
+      saveCatalogLocal();
       syncTotalCountLabels();
       renderManageEquipmentSection();
       renderCategoryPills();
       renderEquipmentForm();
       updateLiveCounts();
+
+      try {
+        await deleteCatalogItemFromSupabase(code);
+      } catch (err) {
+        alert(`ลบในเครื่องแล้ว แต่ลบจาก Supabase ไม่สำเร็จ: ${err.message}`);
+      }
     }
 
-    function resetDefaultEquipmentCatalog() {
+    async function resetDefaultEquipmentCatalog() {
       if (!hasPermission('manageEquipment')) return;
-      if (!confirm('ยืนยันคืนค่ารายการอุปกรณ์ทั้งหมดกลับเป็นค่าเริ่มต้น (96 รายการ) ใช่หรือไม่?')) return;
+      if (!confirm('ยืนยันคืนค่ารายการอุปกรณ์ทั้งหมดกลับเป็นค่าเริ่มต้น (96 รายการ) สำหรับผู้ใช้งานทุกคนใช่หรือไม่?')) return;
 
+      const oldCodes = equipmentCatalog.map((x) => x.code);
       localStorage.removeItem(STORAGE_CATALOG_KEY);
       equipmentCatalog = buildDefaultEquipmentCatalog();
+      saveCatalogLocal();
       initFormState();
       cancelEditEquipmentItem();
       syncTotalCountLabels();
@@ -1824,9 +1983,21 @@ function doPost(e) {
       renderCategoryPills();
       renderEquipmentForm();
       updateLiveCounts();
+
+      try {
+        const defaultCodeSet = new Set(equipmentCatalog.map((x) => x.code));
+        for (const c of oldCodes) {
+          if (!defaultCodeSet.has(c)) {
+            await deleteCatalogItemFromSupabase(c).catch(() => {});
+          }
+        }
+        await upsertCatalogItemsToSupabase(equipmentCatalog);
+      } catch (err) {
+        alert(`คืนค่าในเครื่องแล้ว แต่ซิงค์ไป Supabase ไม่สำเร็จ: ${err.message}`);
+      }
     }
 
-    function switchTab(tabName) {
+    async function switchTab(tabName) {
       if (tabName === 'manage' && !hasPermission('manageEquipment')) {
         openAdminLoginModal({ type: 'tab', tab: 'manage' });
         return;
@@ -1842,9 +2013,15 @@ function doPost(e) {
         }
       });
 
+      if (tabName === 'form') {
+        await syncEquipmentCatalogFromSupabase(true);
+      }
       if (tabName === 'dashboard') renderDashboard();
       if (tabName === 'history') renderHistory();
-      if (tabName === 'manage') renderManageEquipmentSection();
+      if (tabName === 'manage') {
+        await syncEquipmentCatalogFromSupabase(true);
+        renderManageEquipmentSection();
+      }
     }
 
     function renderVehicleCards() {
@@ -2385,6 +2562,7 @@ function doPost(e) {
     async function refreshAllData() {
       if (hasSupabaseConfig()) {
         await Promise.all([
+          syncEquipmentCatalogFromSupabase(true),
           fetchRecordsFromSupabase(false),
           syncUsersFromSupabase(true)
         ]);
@@ -2419,7 +2597,7 @@ function doPost(e) {
       targetVehicles.forEach((vId) => {
         const rec = latestMap[vId];
         if (!rec) return;
-        const total = Number(rec.totalCount || equipmentCatalog.length);
+        const total = Number(rec.totalCount || equipmentCatalog.filter((x) => x.active !== false).length);
         const ready = Number(rec.readyCount || 0);
         const repair = Number(rec.repairCount || 0);
         const refill = Number(rec.refillCount || 0);
@@ -2485,7 +2663,7 @@ function doPost(e) {
       const barPctValues = VEHICLES.map((v) => {
         const rec = latestMap[v.id];
         if (!rec) return 0;
-        const tot = Number(rec.totalCount || equipmentCatalog.length);
+        const tot = Number(rec.totalCount || equipmentCatalog.filter((x) => x.active !== false).length);
         return tot > 0 ? Number(((Number(rec.readyCount || 0) / tot) * 100).toFixed(1)) : 0;
       });
 
@@ -2705,4 +2883,9 @@ function doPost(e) {
     document.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
-</html>
+</html>'''
+
+output_path = '/mnt/data/ambulance_check_yarang_v2.3_by_meta.html'
+with open(output_path, 'w', encoding='utf-8') as f:
+    f.write(html_code)
+print("Saved:", output_path)
