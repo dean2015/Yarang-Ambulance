@@ -429,7 +429,8 @@
                 <th class="py-3 px-3">Slug</th>
                 <th class="py-3 px-3 text-center">ขั้นต่ำ</th>
                 <th class="py-3 px-3 text-center">ตั้งต้น</th>
-                <th class="py-3 px-3 text-center w-36">จัดการ</th>
+                <th class="py-3 px-3 text-center">สถานะ</th>
+                <th class="py-3 px-3 text-center w-52">จัดการ</th>
               </tr>
             </thead>
             <tbody id="manageEquipmentTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -543,15 +544,15 @@
 
   <!-- Detail Modal -->
   <div id="detailModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h- flex flex-col shadow-xl overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-800">รายละเอียดรายงานการตรวจเช็ค</h3>
         <button type="button" onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
       </div>
-      <div id="detailModalBody" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
-          ปิดหน้าต่าง
+      <div id="detailModalBody" class="p-5 overflow-y-auto flex-1 min-h-0 space-y-4 text-sm"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end flex-shrink-0">
+        <button type="button" onclick="closeDetailModal()" class="px-5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+          ปิด
         </button>
       </div>
     </div>
@@ -770,7 +771,8 @@ function sendTelegramAlert(r) {
             slug: s ? s.slug : `${slugBase}-${i}`,
             minQty: s ? s.minQty : 1,
             defaultQty: s ? s.qty : 1,
-            categoryId: cat.id
+            categoryId: cat.id,
+            active: true
           });
           idx++;
         }
@@ -797,7 +799,7 @@ function sendTelegramAlert(r) {
     let pendingAdminAction = null;
 
     function getEnrichedEquipmentList() {
-      return equipmentCatalog.map((item) => {
+      return equipmentCatalog.filter((item) => item.active !== false).map((item) => {
         const cat = CATEGORIES.find((c) => c.id === item.categoryId) || CATEGORIES[0];
         const catCount = equipmentCatalog.filter((x) => x.categoryId === cat.id).length;
         return {
@@ -810,7 +812,7 @@ function sendTelegramAlert(r) {
     }
 
     function getCategoryItemCount(catId) {
-      return equipmentCatalog.filter((x) => x.categoryId === catId).length;
+      return equipmentCatalog.filter((x) => x.categoryId === catId && x.active !== false).length;
     }
 
     function loadCatalog() {
@@ -819,7 +821,8 @@ function sendTelegramAlert(r) {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            equipmentCatalog = parsed;
+            equipmentCatalog = parsed.map((item) => ({ ...item, active: item.active !== false }));
+            saveCatalog();
             return;
           }
         }
@@ -832,7 +835,7 @@ function sendTelegramAlert(r) {
     }
 
     function syncTotalCountLabels() {
-      const total = equipmentCatalog.length;
+      const total = equipmentCatalog.filter((x) => x.active !== false).length;
       document.getElementById('headerTotalItems').textContent = total;
       document.getElementById('categoryCountLabel').textContent = CATEGORIES.length;
       document.querySelectorAll('.total-items-count').forEach((el) => {
@@ -1413,7 +1416,7 @@ function sendTelegramAlert(r) {
       if (items.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-8 text-center text-slate-400">
+            <td colspan="8" class="py-8 text-center text-slate-400">
               ยังไม่มีรายการอุปกรณ์ในหมวดหมู่นี้ สามารถเพิ่มรายการใหม่ได้ด้านบน
             </td>
           </tr>
@@ -1430,7 +1433,14 @@ function sendTelegramAlert(r) {
           <td class="py-2.5 px-3 text-center font-semibold text-rose-600">${Number(item.minQty ?? 1)}</td>
           <td class="py-2.5 px-3 text-center font-semibold text-slate-800">${Number(item.defaultQty ?? 1)}</td>
           <td class="py-2.5 px-3 text-center">
-            <div class="inline-flex items-center gap-1.5">
+            <span class="px-2 py-1 rounded-lg text-xs font-bold ${item.active === false ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}">${item.active === false ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+              <button type="button" onclick="toggleEquipmentActive('${item.code}')"
+                class="px-2.5 py-1 rounded-lg ${item.active === false ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-amber-100 hover:bg-amber-200 text-amber-800'} text-xs font-semibold cursor-pointer">
+                ${item.active === false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+              </button>
               <button type="button" onclick="startEditEquipmentItem('${item.code}')"
                 class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer">
                 แก้ไข
@@ -1443,6 +1453,23 @@ function sendTelegramAlert(r) {
           </td>
         </tr>
       `).join('');
+    }
+
+    function toggleEquipmentActive(code) {
+      if (!hasPermission('manageEquipment')) return;
+      const item = equipmentCatalog.find((x) => x.code === code);
+      if (!item) return;
+      const willEnable = item.active === false;
+      const action = willEnable ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+      if (!confirm(`ยืนยัน${action}รายการ "${item.name}" (${item.code}) ใช่หรือไม่?`)) return;
+      item.active = willEnable;
+      saveCatalog();
+      syncTotalCountLabels();
+      syncFormStateWithCatalog();
+      renderManageEquipmentSection();
+      renderCategoryPills();
+      renderEquipmentForm();
+      updateLiveCounts();
     }
 
     function startEditEquipmentItem(code) {
@@ -1514,7 +1541,8 @@ function sendTelegramAlert(r) {
           name,
           slug,
           minQty,
-          defaultQty
+          defaultQty,
+          active: true
         });
         formState[newCode] = { status: 'พร้อมใช้', qty: defaultQty, note: '' };
       }
@@ -1687,7 +1715,7 @@ function sendTelegramAlert(r) {
     }
 
     function markAllReady() {
-      equipmentCatalog.forEach((item) => {
+      equipmentCatalog.filter((item) => item.active !== false).forEach((item) => {
         if (!formState[item.code]) formState[item.code] = { status: 'พร้อมใช้', qty: Number(item.defaultQty ?? 1), note: '' };
         formState[item.code].status = 'พร้อมใช้';
       });
@@ -1716,13 +1744,13 @@ function sendTelegramAlert(r) {
 
     function updateLiveCounts() {
       let ready = 0, repair = 0, refill = 0;
-      equipmentCatalog.forEach((item) => {
+      equipmentCatalog.filter((item) => item.active !== false).forEach((item) => {
         const st = formState[item.code]?.status || 'พร้อมใช้';
         if (st === 'พร้อมใช้') ready++;
         else if (st === 'ชำรุด') repair++;
         else if (st === 'ต้องเติม') refill++;
       });
-      document.getElementById('liveTotal').textContent = equipmentCatalog.length;
+      document.getElementById('liveTotal').textContent = equipmentCatalog.filter((x) => x.active !== false).length;
       document.getElementById('liveReady').textContent = ready;
       document.getElementById('liveRepair').textContent = repair;
       document.getElementById('liveRefill').textContent = refill;
@@ -1876,7 +1904,7 @@ function sendTelegramAlert(r) {
       let readyCount = 0, repairCount = 0, refillCount = 0;
       const issueItems = [];
 
-      equipmentCatalog.forEach((item) => {
+      equipmentCatalog.filter((item) => item.active !== false).forEach((item) => {
         const st = formState[item.code]?.status || 'พร้อมใช้';
         const qty = Number(formState[item.code]?.qty ?? item.defaultQty ?? 1);
         const note = (formState[item.code]?.note || '').trim();
@@ -1896,7 +1924,7 @@ function sendTelegramAlert(r) {
 
       const issueListHtml = issueItems.length === 0
         ? `<div class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 font-medium">
-             อุปกรณ์ครบถ้วนและพร้อมใช้งานทั้งหมด (${equipmentCatalog.length} รายการ)
+             อุปกรณ์ครบถ้วนและพร้อมใช้งานทั้งหมด (${equipmentCatalog.filter((x) => x.active !== false).length} รายการ)
            </div>`
         : `<div class="border border-rose-200 bg-rose-50/50 rounded-xl p-3 space-y-1.5 max-h-36 overflow-y-auto">
              <div class="text-xs font-bold text-rose-800">รายการที่ต้องซ่อมหรือเติม (${issueItems.length} รายการ):</div>
