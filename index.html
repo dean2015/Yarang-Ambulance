@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.1 by meta)</title>
+  <title>ระบบตรวจเช็คอุปกรณ์รถพยาบาล 4 คัน - โรงพยาบาลยะรัง (v2.2 by meta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -621,7 +621,24 @@
           </div>
         </div>
 
-        <!-- 3. GAS Code -->
+        <!-- 3. Google Apps Script Web App -->
+        <div class="space-y-3 pt-4 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold text-slate-800">3. เชื่อมต่อ Google Sheets ผ่าน GAS Web App</h4>
+            <button type="button" onclick="testGASConnection()"
+              class="px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold cursor-pointer">
+              ทดสอบส่งข้อมูล GAS
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">วาง URL ของ Google Apps Script ที่ Deploy เป็น Web app และตั้งสิทธิ์การเข้าถึงให้เหมาะสม ระบบจะส่งข้อมูลการตรวจเช็คไปยัง Google Sheets เพิ่มเติมจาก Supabase</p>
+          <div>
+            <label for="cfgGasUrl" class="block text-xs font-semibold text-slate-600 mb-1">GAS Web App URL:</label>
+            <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <!-- 4. GAS Code -->
         <div class="space-y-2 pt-4 border-t border-slate-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-slate-800">โค้ด Supabase API (พร้อมฟังก์ชัน Telegram ในตัว):</h4>
@@ -631,24 +648,27 @@
             </button>
           </div>
           <pre id="gasCodeBlock" class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl text-xs overflow-x-auto leading-relaxed">// โค้ดสำหรับรับข้อมูลและแจ้งเตือน Telegram (โรงพยาบาลยะรัง)
-const TELEGRAM_TOKEN = ""; // ใส่ Bot Token
-const TELEGRAM_CHAT_ID = ""; // ใส่ Chat ID
-
 function doPost(e) {
   try {
+    var data = JSON.parse(e.postData.contents);
+    if (data.action === "ping") {
+      if (data.telegramToken &amp;&amp; data.telegramChatId) {
+        sendTelegramAlert({ vehicle: "ทดสอบระบบ", inspector: "ระบบตรวจเช็ค", shift: "ทดสอบ", dateStr: new Date().toLocaleString("th-TH"), totalCount: 0, readyCount: 0, repairCount: 0, refillCount: 0 }, data.telegramToken, data.telegramChatId);
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", message: "GAS connected" })).setMimeType(ContentService.MimeType.JSON);
+    }
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["ID", "วันที่/เวลา", "หมายเลขรถ", "ผู้ตรวจเช็ค", "เวรการทำงาน", "พร้อมใช้", "ชำรุด", "ต้องเติม", "รวมทั้งสิ้น", "รายละเอียดอุปกรณ์(JSON)"]);
     }
-    var data = JSON.parse(e.postData.contents);
     var record = data.record || data;
     sheet.appendRow([
       record.id, record.dateStr, record.vehicle, record.inspector, record.shift,
       record.readyCount, record.repairCount, record.refillCount, record.totalCount || 96,
       JSON.stringify(record.items)
     ]);
-    if (TELEGRAM_TOKEN &amp;&amp; TELEGRAM_CHAT_ID) {
-      sendTelegramAlert(record);
+    if (data.telegramToken &amp;&amp; data.telegramChatId) {
+      sendTelegramAlert(record, data.telegramToken, data.telegramChatId);
     }
     return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -681,7 +701,7 @@ function doGet(e) {
   }
 }
 
-function sendTelegramAlert(r) {
+function sendTelegramAlert(r, telegramToken, telegramChatId) {
   var msg = "🚑 *รายงานตรวจเช็คอุปกรณ์รถพยาบาล*\n";
   msg += "🏥 *โรงพยาบาลยะรัง*\n";
   msg += "━━━━━━━━━━━━━━━━━━\n";
@@ -693,11 +713,11 @@ function sendTelegramAlert(r) {
   msg += "✅ พร้อมใช้: " + r.readyCount + " รายการ\n";
   msg += "🛠 ชำรุด: " + r.repairCount + " รายการ\n";
   msg += "📦 ต้องเติม: " + r.refillCount + " รายการ\n";
-  var url = "https://api.telegram.org/bot" + TELEGRAM_TOKEN + "/sendMessage";
+  var url = "https://api.telegram.org/bot" + telegramToken + "/sendMessage";
   UrlFetchApp.fetch(url, {
     method: "post",
     contentType: "application/json",
-    payload: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: "Markdown" })
+    payload: JSON.stringify({ chat_id: telegramChatId, text: msg, parse_mode: "Markdown" })
   });
 }</pre>
         </div>
@@ -957,6 +977,7 @@ function sendTelegramAlert(r) {
         document.getElementById('cfgSupabaseKey').value = cfg.supabaseKey || '';
         document.getElementById('cfgTelegramToken').value = cfg.telegramToken || '';
         document.getElementById('cfgTelegramChatId').value = cfg.telegramChatId || '';
+        document.getElementById('cfgGasUrl').value = cfg.gasUrl || '';
         applyLogoDisplay(cfg.logoUrl || DEFAULT_LOGO_SRC);
         updateDbBadge(hasSupabaseConfig(cfg) ? 'connected' : 'local');
       } catch (e) {
@@ -991,7 +1012,8 @@ function sendTelegramAlert(r) {
         supabaseUrl: document.getElementById('cfgSupabaseUrl').value.trim(),
         supabaseKey: document.getElementById('cfgSupabaseKey').value.trim(),
         telegramToken: document.getElementById('cfgTelegramToken').value.trim(),
-        telegramChatId: document.getElementById('cfgTelegramChatId').value.trim()
+        telegramChatId: document.getElementById('cfgTelegramChatId').value.trim(),
+        gasUrl: document.getElementById('cfgGasUrl').value.trim()
       };
       localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(cfg));
       applyLogoDisplay(cfg.logoUrl);
@@ -1040,6 +1062,54 @@ function sendTelegramAlert(r) {
         alert('เชื่อมต่อตาราง Supabase สำเร็จเรียบร้อยแล้ว');
       } catch (err) {
         alert('เชื่อมต่อ Supabase ไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    async function sendRecordToGAS(record, cfg = getConfig()) {
+      if (!cfg.gasUrl) return { sent: false, reason: 'not_configured' };
+      const endpoint = cfg.gasUrl.trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(endpoint)) {
+        throw new Error('GAS Web App URL ไม่ถูกต้อง กรุณาใช้ URL ที่ลงท้ายด้วย /exec');
+      }
+      // ใช้ text/plain + no-cors เพื่อหลีกเลี่ยง CORS preflight ของ Google Apps Script
+      // เบราว์เซอร์จะไม่เปิดเผย response body แต่คำขอจะถูกส่งไปยัง GAS
+      await fetch(endpoint, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          record,
+          telegramToken: cfg.telegramToken || '',
+          telegramChatId: cfg.telegramChatId || ''
+        })
+      });
+      return { sent: true, verified: false };
+    }
+
+    async function testGASConnection() {
+      const endpoint = document.getElementById('cfgGasUrl').value.trim();
+      if (!endpoint) {
+        alert('กรุณาวาง GAS Web App URL ก่อนทดสอบ');
+        return;
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(endpoint)) {
+        alert('URL ไม่ถูกต้อง กรุณาใช้ URL ของ Apps Script Web App ที่ลงท้ายด้วย /exec');
+        return;
+      }
+      try {
+        await fetch(endpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'ping',
+            telegramToken: document.getElementById('cfgTelegramToken').value.trim(),
+            telegramChatId: document.getElementById('cfgTelegramChatId').value.trim()
+          })
+        });
+        alert('ส่งคำขอทดสอบไปยัง GAS แล้ว (โหมด no-cors จึงไม่สามารถอ่านผลตอบกลับจากเบราว์เซอร์ได้) กรุณาตรวจสอบ Executions ใน Google Apps Script หรือชีตปลายทาง');
+      } catch (err) {
+        alert('ส่งคำขอไปยัง GAS ไม่สำเร็จ: ' + err.message);
       }
     }
 
@@ -1919,6 +1989,7 @@ function sendTelegramAlert(r) {
 
       const cfg = getConfig();
       const hasTg = Boolean(cfg.telegramToken && cfg.telegramChatId);
+      const hasGas = Boolean(cfg.gasUrl);
       const hasDb = hasSupabaseConfig(cfg);
       const dateStr = dtVal.replace('T', ' ');
 
@@ -1970,6 +2041,7 @@ function sendTelegramAlert(r) {
         <div class="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2 pt-1">
           <span>ฐานข้อมูล: <strong class="text-slate-700">${hasDb ? 'Supabase' : 'เครื่องนี้ (Local)'}</strong></span>
           <span>แจ้งเตือน Telegram: <strong class="${hasTg ? 'text-emerald-700' : 'text-slate-500'}">${hasTg ? 'เปิดใช้งาน' : 'ยังไม่ได้ตั้งค่า'}</strong></span>
+          <span>Google Sheets (GAS): <strong class="${hasGas ? 'text-emerald-700' : 'text-slate-500'}">${hasGas ? 'ตั้งค่าแล้ว' : 'ยังไม่ได้ตั้งค่า'}</strong></span>
         </div>
       `;
 
@@ -2058,11 +2130,22 @@ function sendTelegramAlert(r) {
         dbNote = `(บันทึกในเครื่องแล้ว แต่ส่งไป Supabase ไม่สำเร็จ: ${err.message})`;
       }
 
-      msgEl.className = 'text-sm font-semibold text-emerald-700';
-      msgEl.textContent = `บันทึกผลการตรวจเช็ค ${record.vehicle} เรียบร้อยแล้ว ${dbNote}`;
-
       const cfg = getConfig();
-      if (cfg.telegramToken && cfg.telegramChatId) {
+      let gasNote = '';
+      let gasSent = false;
+      try {
+        const gasResult = await sendRecordToGAS(record, cfg);
+        gasSent = Boolean(gasResult.sent);
+        if (gasSent) gasNote = ' และส่งคำขอไป Google Sheets (GAS) แล้ว';
+      } catch (err) {
+        console.warn('GAS send error:', err);
+        gasNote = ` แต่ส่งไป GAS ไม่สำเร็จ: ${err.message}`;
+      }
+
+      msgEl.className = 'text-sm font-semibold text-emerald-700';
+      msgEl.textContent = `บันทึกผลการตรวจเช็ค ${record.vehicle} เรียบร้อยแล้ว ${dbNote}${gasNote}`;
+
+      if (!gasSent && cfg.telegramToken && cfg.telegramChatId) {
         await sendTelegramMessage(cfg.telegramToken, cfg.telegramChatId, buildTelegramReportText(record));
       }
 
@@ -2114,8 +2197,22 @@ function sendTelegramAlert(r) {
         alert('กรุณากรอก Bot Token และ Chat ID ก่อนทดสอบ');
         return;
       }
-      await sendTelegramMessage(token, chatId, '🔔 ทดสอบการแจ้งเตือนระบบตรวจเช็คอุปกรณ์รถพยาบาล - โรงพยาบาลยะรัง');
-      alert('ส่งคำขอทดสอบไปยัง Telegram แล้ว');
+      const gasUrl = document.getElementById('cfgGasUrl').value.trim();
+      if (gasUrl) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'ping', telegramToken: token, telegramChatId: chatId })
+          });
+          alert('ส่งคำขอทดสอบ Telegram ผ่าน GAS แล้ว กรุณาตรวจสอบข้อความใน Telegram');
+        } catch (err) {
+          alert('ส่งคำขอทดสอบผ่าน GAS ไม่สำเร็จ: ' + err.message);
+        }
+      } else {
+        await sendTelegramMessage(token, chatId, '🔔 ทดสอบการแจ้งเตือนระบบตรวจเช็คอุปกรณ์รถพยาบาล - โรงพยาบาลยะรัง');
+        alert('ส่งคำขอทดสอบไปยัง Telegram แล้ว');
+      }
     }
 
     async function refreshAllData() {
@@ -2412,7 +2509,7 @@ function sendTelegramAlert(r) {
     document.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
-</html>   เพิ่ม ปรับโค้ดให้เป็นเวอร์ชัน ambulance_check_yarang_v2.1 by meta.html โดยเพิ่มระบบบังคับ Login ก่อนบันทึกข้อมูล และระบบจัดการผู้ใช้งานในหน้า จัดการอุปกรณ์ สำหรับ Admin (Admin / @Yr11430) ที่สามารถเพิ่ม แก้ไข และลบ Username และ Password ตามนโยบายรหัสผ่าน 8 ตัวอักษรขึ้นไป (มีตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ) พร้อมกำหนดสิทธิ์ 3 ระดับ:
+</html>   เพิ่ม ปรับโค้ดให้เป็นเวอร์ชัน ambulance_check_yarang_v2.2 by meta.html โดยเพิ่มระบบบังคับ Login ก่อนบันทึกข้อมูล และระบบจัดการผู้ใช้งานในหน้า จัดการอุปกรณ์ สำหรับ Admin (Admin / @Yr11430) ที่สามารถเพิ่ม แก้ไข และลบ Username และ Password ตามนโยบายรหัสผ่าน 8 ตัวอักษรขึ้นไป (มีตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ) พร้อมกำหนดสิทธิ์ 3 ระดับ:
 
 Admin: เข้าได้ทุกส่วน (จัดการอุปกรณ์ จัดการผู้ใช้ ตั้งค่า Supabase & Telegram และบันทึกข้อมูล)
 
